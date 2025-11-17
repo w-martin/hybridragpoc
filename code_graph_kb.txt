@@ -1,0 +1,374 @@
+# Code Graph Knowledge Base System
+
+A multi-agent system for building and querying graph knowledge bases from local codebases using Ollama.
+
+## Architecture Overview
+
+```
+┌─────────────────────────────────────────────────────────┐
+│                    User Interface                        │
+│              (CLI + Web Visualization)                   │
+└──────────────────┬──────────────────────────────────────┘
+                   │
+┌──────────────────┴──────────────────────────────────────┐
+│              Agent Orchestrator                          │
+│         (Coordinates multi-agent workflow)               │
+└─────┬────────────────────────────────┬──────────────────┘
+      │                                │
+┌─────┴─────────┐            ┌─────────┴──────────┐
+│ Parser Agent  │            │  Query Agent       │
+│ - Tree-sitter │            │  - Graph traversal │
+│ - AST parsing │            │  - LLM reasoning   │
+│ - Edge detect │            │  - Answer synth    │
+└─────┬─────────┘            └─────────┬──────────┘
+      │                                │
+┌─────┴────────────────────────────────┴──────────┐
+│            Neo4j Graph Database                  │
+│  Nodes: Functions, Classes, Files, Modules       │
+│  Edges: CALLS, IMPORTS, INHERITS, DEFINES, etc. │
+└───────────────────────────────────────────────────┘
+```
+
+## Core Components
+
+### 1. Graph Database Schema
+
+**Node Types:**
+- `File` - Source files
+- `Module` - Packages/namespaces
+- `Function` - Function definitions
+- `Class` - Class/struct definitions
+- `Variable` - Global variables
+- `Type` - Type definitions
+- `Interface` - Interface definitions
+
+**Edge Types (Critical):**
+- `CALLS` - Function A calls Function B
+- `IMPORTS` - File/Module imports another
+- `DEFINES` - File defines Function/Class
+- `INHERITS` - Class inheritance
+- `IMPLEMENTS` - Interface implementation
+- `USES` - Type usage
+- `REFERENCES` - Variable/symbol references
+- `CONTAINS` - Containment relationships
+- `DEPENDS_ON` - Module-level dependencies
+
+### 2. Multi-Agent System
+
+**Parser Agent:**
+- Responsibilities:
+  - Parse source files using tree-sitter
+  - Extract AST nodes and relationships
+  - Identify cross-references
+  - Build initial graph structure
+- Tools: tree-sitter, language-specific parsers
+
+**Query Agent:**
+- Responsibilities:
+  - Interpret natural language queries
+  - Translate to Cypher queries
+  - Traverse graph for context
+  - Synthesize answers using LLM
+- Tools: Ollama, Neo4j driver
+
+**Orchestrator:**
+- Coordinates agent workflows
+- Manages state and context
+- Handles agent communication
+
+## Technology Stack
+
+- **Language**: Python 3.11+
+- **Package Manager**: `uv`
+- **LLM**: Ollama (qwen2.5-coder:7b or codellama:13b)
+- **Graph DB**: Neo4j (Docker)
+- **Parser**: tree-sitter + language grammars
+- **Visualization**: Cytoscape.js or D3.js (web UI)
+- **Framework**: LangGraph for agent orchestration
+
+## Project Structure
+
+```
+code-graph-kb/
+├── pyproject.toml              # uv project config
+├── uv.lock                     # Dependency lock file
+├── README.md
+├── docs/
+│   ├── architecture.md
+│   ├── setup.md
+│   └── usage.md
+├── src/
+│   ├── code_graph_kb/
+│   │   ├── __init__.py
+│   │   ├── agents/
+│   │   │   ├── __init__.py
+│   │   │   ├── parser_agent.py    # AST parsing & graph building
+│   │   │   ├── query_agent.py     # Query processing & answering
+│   │   │   └── orchestrator.py    # Agent coordination
+│   │   ├── parsers/
+│   │   │   ├── __init__.py
+│   │   │   ├── base.py            # Base parser interface
+│   │   │   ├── c_parser.py        # C language parser
+│   │   │   ├── python_parser.py
+│   │   │   ├── rust_parser.py
+│   │   │   └── java_parser.py
+│   │   ├── graph/
+│   │   │   ├── __init__.py
+│   │   │   ├── neo4j_client.py    # Neo4j operations
+│   │   │   ├── schema.py          # Graph schema definitions
+│   │   │   └── queries.py         # Common Cypher queries
+│   │   ├── llm/
+│   │   │   ├── __init__.py
+│   │   │   └── ollama_client.py   # Ollama integration
+│   │   ├── visualization/
+│   │   │   ├── __init__.py
+│   │   │   └── server.py          # Web server for viz
+│   │   └── cli.py                 # CLI interface
+│   └── web/
+│       ├── index.html
+│       ├── graph_viz.js
+│       └── styles.css
+├── tests/
+│   ├── test_parsers.py
+│   ├── test_agents.py
+│   └── test_graph.py
+├── examples/
+│   └── linux_kernel_demo.py
+└── docker-compose.yml             # Neo4j setup
+```
+
+## Implementation Steps
+
+### Phase 1: Setup & Infrastructure (Week 1)
+
+1. **Environment Setup**
+```bash
+# Install uv
+curl -LsSf https://astral.sh/uv/install.sh | sh
+
+# Create project
+uv init code-graph-kb
+cd code-graph-kb
+
+# Add dependencies
+uv add neo4j langchain langgraph tree-sitter
+uv add fastapi uvicorn jinja2  # for web UI
+uv add click rich  # for CLI
+uv add --dev pytest black ruff mypy
+```
+
+2. **Docker Setup**
+```yaml
+# docker-compose.yml
+version: '3.8'
+services:
+  neo4j:
+    image: neo4j:5.15
+    ports:
+      - "7474:7474"  # HTTP
+      - "7687:7687"  # Bolt
+    environment:
+      - NEO4J_AUTH=neo4j/password123
+      - NEO4J_PLUGINS=["apoc"]
+    volumes:
+      - ./data/neo4j:/data
+```
+
+### Phase 2: Parser Implementation (Week 2)
+
+1. **Base Parser Interface**
+```python
+class BaseParser(ABC):
+    @abstractmethod
+    def parse_file(self, filepath: str) -> Dict[str, Any]:
+        """Parse file and return nodes/edges"""
+        pass
+    
+    @abstractmethod
+    def extract_calls(self, ast_node) -> List[Edge]:
+        """Extract function calls"""
+        pass
+    
+    @abstractmethod
+    def extract_imports(self, ast_node) -> List[Edge]:
+        """Extract import relationships"""
+        pass
+```
+
+2. **Language-Specific Parsers**
+- Implement C parser for Linux kernel
+- Use tree-sitter-c for AST parsing
+- Focus on: function definitions, calls, includes, macros
+
+### Phase 3: Agent System (Week 3)
+
+1. **Parser Agent**
+```python
+class ParserAgent:
+    def __init__(self, neo4j_client, parsers):
+        self.db = neo4j_client
+        self.parsers = parsers
+    
+    def process_repository(self, repo_path: str):
+        # Walk directory tree
+        # Identify file types
+        # Parse each file
+        # Build graph incrementally
+        # Extract and store edges
+```
+
+2. **Query Agent**
+```python
+class QueryAgent:
+    def __init__(self, neo4j_client, ollama_client):
+        self.db = neo4j_client
+        self.llm = ollama_client
+    
+    async def answer_query(self, question: str):
+        # Generate Cypher from natural language
+        # Execute graph queries
+        # Gather relevant context
+        # Generate answer with LLM
+```
+
+### Phase 4: Visualization (Week 4)
+
+1. **Web Interface**
+- Interactive graph visualization
+- Search and filter nodes
+- Highlight paths between functions
+- Display code snippets on click
+
+2. **Graph Layouts**
+- Force-directed for function calls
+- Hierarchical for module structure
+- Custom layouts for specific queries
+
+## Key Edge Detection Strategies
+
+### 1. Direct Call Edges
+```python
+# C function calls
+pattern = """
+(call_expression
+  function: (identifier) @caller
+  arguments: (_))
+"""
+# Extract caller -> callee relationships
+```
+
+### 2. Import/Include Edges
+```python
+# C includes
+pattern = """
+(preproc_include
+  path: (string_literal) @path)
+"""
+# Map to IMPORTS edges
+```
+
+### 3. Data Flow Edges
+```python
+# Variable usage tracking
+# Track definitions and references
+# Create USES edges
+```
+
+### 4. Control Flow Edges
+```python
+# Identify conditional calls
+# Track function pointers
+# Create conditional CALLS edges
+```
+
+## Ollama Model Selection
+
+For resource-constrained systems:
+
+1. **Best Overall**: `qwen2.5-coder:7b` (4.7GB)
+   - Excellent code understanding
+   - Good reasoning
+   - Moderate resource usage
+
+2. **Most Efficient**: `deepseek-coder:6.7b` (3.8GB)
+   - Fast inference
+   - Good for parsing tasks
+
+3. **For Analysis**: `codellama:13b` (7.4GB)
+   - Better reasoning
+   - More context window
+
+## Usage Examples
+
+### 1. Build Graph from Linux Kernel
+```bash
+uv run code-graph-kb build \
+  --repo /path/to/linux \
+  --language c \
+  --include "kernel/*.c,mm/*.c,fs/*.c" \
+  --max-files 1000
+```
+
+### 2. Query the Graph
+```bash
+# Natural language query
+uv run code-graph-kb query \
+  "What functions are called by schedule() in kernel/sched/core.c?"
+
+# Visualization
+uv run code-graph-kb viz --port 8080
+```
+
+### 3. Agent Interaction
+```python
+from code_graph_kb import Orchestrator
+
+orchestrator = Orchestrator()
+
+# Build graph
+await orchestrator.parse_repository("/path/to/linux")
+
+# Query
+result = await orchestrator.query(
+    "Show me the call chain from sys_write to disk I/O"
+)
+```
+
+## Performance Considerations
+
+1. **Incremental Parsing**
+   - Parse only changed files
+   - Use file hashes for change detection
+   - Maintain parse cache
+
+2. **Graph Optimization**
+   - Create indexes on frequently queried properties
+   - Batch node/edge creation
+   - Use APOC procedures for complex operations
+
+3. **LLM Optimization**
+   - Keep context window under 4K tokens
+   - Cache common query patterns
+   - Use quantized models
+
+4. **Memory Management**
+   - Stream large file processing
+   - Clear tree-sitter ASTs after parsing
+   - Limit concurrent agent operations
+
+## Next Steps
+
+1. Start with basic C parser for kernel subsystem
+2. Implement Neo4j schema and basic operations
+3. Create simple parser agent
+4. Add query agent with Ollama
+5. Build minimal web visualization
+6. Test with small kernel subsystem (~100 files)
+7. Iterate and optimize
+
+## Resources
+
+- Tree-sitter: https://tree-sitter.github.io/
+- Neo4j Python Driver: https://neo4j.com/docs/python-manual/
+- LangGraph: https://langchain-ai.github.io/langgraph/
+- Ollama API: https://github.com/ollama/ollama/blob/main/docs/api.md

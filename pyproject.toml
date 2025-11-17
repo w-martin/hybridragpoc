@@ -1,0 +1,34 @@
+[project]
+name = "code-graph-kb"
+version = "0.1.0"
+description = "Add your description here"
+requires-python = ">=3.11"
+
+dependencies = [
+    "click>=8.3.1",
+    "fastapi>=0.121.2",
+    "jinja2>=3.1.6",
+    "langchain>=1.0.7",
+    "langgraph>=1.0.3",
+    "neo4j>=6.0.3",
+    "ollama>=0.6.1",
+    "rich>=14.2.0",
+    "tree-sitter>=0.25.2",
+    "tree-sitter-c>=0.24.1",
+    "tree-sitter-python>=0.25.0",
+    "uvicorn>=0.38.0",
+]
+
+[build-system]
+requires = ["uv_build>=0.9.9,<0.10.0"]
+build-backend = "uv_build"
+
+[project.scripts]
+code-graph-kb = "code_graph_kb.cli:main"
+
+[dependency-groups]
+dev = [
+    "mypy>=1.18.2",
+    "pytest>=9.0.1",
+    "ruff>=0.14.5",
+]
