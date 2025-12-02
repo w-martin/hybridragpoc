@@ -166,9 +166,192 @@
             height: 100%;
         }
 
-        .controls {
+        .query-box {
             position: absolute;
             top: 20px;
+            right: 20px;
+            background: rgba(37, 37, 37, 0.95);
+            border: 1px solid #3a3a3a;
+            border-radius: 8px;
+            padding: 12px;
+            backdrop-filter: blur(10px);
+            display: flex;
+            gap: 8px;
+            min-width: 400px;
+        }
+
+        .query-box input {
+            flex: 1;
+            padding: 10px;
+            background: #1a1a1a;
+            border: 1px solid #3a3a3a;
+            border-radius: 6px;
+            color: #e0e0e0;
+            font-size: 14px;
+        }
+
+        .query-box input:focus {
+            outline: none;
+            border-color: #4a9eff;
+        }
+
+        .query-btn {
+            padding: 10px 20px;
+            background: #4a9eff;
+            border: none;
+            border-radius: 6px;
+            color: white;
+            font-size: 14px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .query-btn:hover {
+            background: #3a8eef;
+        }
+
+        .answer-panel {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            background: rgba(37, 37, 37, 0.95);
+            border: 1px solid #3a3a3a;
+            border-radius: 8px;
+            backdrop-filter: blur(10px);
+            min-width: 450px;
+            max-width: 600px;
+            max-height: 400px;
+            display: flex;
+            flex-direction: column;
+            transition: all 0.3s ease;
+        }
+
+        .answer-panel.collapsed {
+            max-height: 50px;
+        }
+
+        .answer-header {
+            padding: 15px;
+            border-bottom: 1px solid #3a3a3a;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .answer-title {
+            font-weight: 600;
+            color: #4a9eff;
+            font-size: 14px;
+            text-transform: uppercase;
+        }
+
+        .close-btn {
+            cursor: pointer;
+            color: #888;
+            font-size: 20px;
+            line-height: 1;
+            transition: color 0.2s;
+        }
+
+        .close-btn:hover {
+            color: #fff;
+        }
+
+        .answer-content {
+            padding: 15px;
+            overflow-y: auto;
+            max-height: 300px;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .answer-placeholder {
+            color: #888;
+            font-style: italic;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .answer-text {
+            color: #e0e0e0;
+        }
+
+        .answer-reasoning {
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid #3a3a3a;
+            font-size: 12px;
+            color: #888;
+        }
+
+        .answer-meta {
+            margin-top: 10px;
+            font-size: 11px;
+            color: #666;
+            display: flex;
+            gap: 15px;
+        }
+
+        .code-view {
+            margin-top: 10px;
+            background: #1a1a1a;
+            border: 1px solid #3a3a3a;
+            border-radius: 6px;
+            max-height: 300px;
+            overflow: auto;
+        }
+
+        .code-header {
+            padding: 10px 15px;
+            background: #2a2a2a;
+            border-bottom: 1px solid #3a3a3a;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 12px;
+            color: #888;
+        }
+
+        .code-content {
+            padding: 15px;
+            font-family: 'Monaco', 'Courier New', monospace;
+            font-size: 12px;
+            line-height: 1.4;
+            color: #e0e0e0;
+        }
+
+        .query-type-badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .query-type-structural {
+            background: rgba(74, 158, 255, 0.2);
+            color: #4a9eff;
+        }
+
+        .query-type-semantic {
+            background: rgba(81, 207, 102, 0.2);
+            color: #51cf66;
+        }
+
+        .query-type-hybrid {
+            background: rgba(255, 212, 59, 0.2);
+            color: #ffd43b;
+        }
+
+        .query-type-analytical {
+            background: rgba(255, 107, 107, 0.2);
+            color: #ff6b6b;
+        }
+
+        .controls {
+            position: absolute;
+            top: 80px;
             right: 20px;
             background: rgba(37, 37, 37, 0.95);
             border: 1px solid #3a3a3a;
@@ -323,7 +506,7 @@
                 <h1>Code Graph KB</h1>
                 <input type="text" id="searchInput" class="search-box" placeholder="Search functions, files...">
             </div>
-
+            
             <div class="sidebar-content">
                 <div class="section">
                     <div class="section-title">Graph Statistics</div>
@@ -368,6 +551,39 @@
 
         <div class="graph-container">
             <div id="graph"></div>
+            
+            <!-- Query Box (Top Right) -->
+            <div class="query-box">
+                <input 
+                    type="text" 
+                    id="queryInput" 
+                    placeholder="Ask about the code... (e.g., 'What calls schedule?')"
+                    onkeypress="handleQueryKeyPress(event)"
+                />
+                <button onclick="executeQuery()" class="query-btn">
+                    <span>Ask</span>
+                </button>
+            </div>
+
+            <!-- Answer Panel (Bottom Right) -->
+            <div id="answerPanel" class="answer-panel">
+                <div class="answer-header">
+                    <span class="answer-title">Answer</span>
+                    <span class="close-btn" onclick="closeAnswerPanel()">×</span>
+                </div>
+                <div id="answerContent" class="answer-content">
+                    <div class="answer-placeholder">
+                        Ask a question to see results here...
+                    </div>
+                </div>
+                <div id="codeView" class="code-view" style="display: none;">
+                    <div class="code-header">
+                        <span id="codeFileName"></span>
+                        <span class="close-btn" onclick="closeCodeView()">×</span>
+                    </div>
+                    <pre id="codeContent"></pre>
+                </div>
+            </div>
 
             <div class="controls">
                 <div class="control-group">
@@ -392,7 +608,7 @@
 
             <div id="loading" class="loading" style="display: none;">
                 <div class="spinner"></div>
-                <div>Loading graph...</div>
+                <div id="loadingText">Loading graph...</div>
             </div>
         </div>
     </div>
@@ -478,6 +694,24 @@
                             'border-width': 3,
                             'border-color': '#ffd43b'
                         }
+                    },
+                    {
+                        selector: '.highlighted',
+                        style: {
+                            'border-width': 4,
+                            'border-color': '#ffd43b',
+                            'background-color': '#ffd43b',
+                            'z-index': 999
+                        }
+                    },
+                    {
+                        selector: 'edge.highlighted',
+                        style: {
+                            'width': 4,
+                            'line-color': '#ffd43b',
+                            'target-arrow-color': '#ffd43b',
+                            'z-index': 999
+                        }
                     }
                 ],
                 layout: {
@@ -517,7 +751,7 @@
         function displayStats(data) {
             const statsDiv = document.getElementById('stats');
             let html = '';
-
+            
             if (data.nodes) {
                 data.nodes.forEach(stat => {
                     html += `
@@ -528,7 +762,7 @@
                     `;
                 });
             }
-
+            
             statsDiv.innerHTML = html;
         }
 
@@ -536,91 +770,59 @@
         async function loadSubgraph(nodeId) {
             showLoading(true);
             const depth = document.getElementById('depthInput').value;
-
+            
             try {
-                console.log(`Loading subgraph for node: ${nodeId}, depth: ${depth}`);
                 const response = await axios.get('/api/graph/subgraph', {
                     params: { node_id: nodeId, depth: depth }
                 });
-
-                console.log('Subgraph response:', response.data);
-
-                if (response.data.error) {
-                    console.error('API error:', response.data.error);
-                    showLoading(false);
-                    return;
-                }
-
-                if (response.data.nodes && response.data.nodes.length > 0) {
-                    renderGraph(response.data);
-                } else {
-                    console.warn('No nodes returned for subgraph');
-                    showLoading(false);
-                }
+                
+                renderGraph(response.data);
             } catch (error) {
                 console.error('Error loading subgraph:', error);
-                showLoading(false);
             }
+            
+            showLoading(false);
         }
 
         // Render graph data
         function renderGraph(data) {
             currentData = data;
             cy.elements().remove();
-
-            console.log(`Rendering graph with ${data.nodes.length} nodes and ${data.edges.length} edges`);
-
+            
             // Add nodes
             data.nodes.forEach(node => {
-                try {
-                    const nodeData = {
+                cy.add({
+                    group: 'nodes',
+                    data: {
                         id: node.id,
-                        label: node.properties?.name || node.id,
-                        type: node.type || 'Unknown',
+                        label: node.label || node.properties.name || node.id,
+                        type: node.type,
                         ...node.properties
-                    };
-
-                    cy.add({
-                        group: 'nodes',
-                        data: nodeData
-                    });
-                } catch (error) {
-                    console.error('Error adding node:', node, error);
-                }
+                    }
+                });
             });
-
+            
             // Add edges
-            data.edges.forEach((edge, index) => {
-                try {
-                    cy.add({
-                        group: 'edges',
-                        data: {
-                            id: edge.id || `${edge.source}-${edge.target}-${index}`,
-                            source: edge.source,
-                            target: edge.target,
-                            type: edge.type || 'RELATED',
-                            ...edge.properties
-                        }
-                    });
-                } catch (error) {
-                    console.error('Error adding edge:', edge, error);
-                }
+            data.edges.forEach(edge => {
+                cy.add({
+                    group: 'edges',
+                    data: {
+                        id: edge.id,
+                        source: edge.source,
+                        target: edge.target,
+                        type: edge.type,
+                        ...edge.properties
+                    }
+                });
             });
-
+            
             // Layout
-            const layout = cy.layout({
+            cy.layout({
                 name: 'cose',
                 animate: true,
                 animationDuration: 500,
                 nodeRepulsion: 8000
-            });
-
-            layout.run();
-
-            // Fit view after layout completes
-            setTimeout(() => {
-                cy.fit();
-            }, 600);
+            }).run();
         }
 
         // Search functionality
@@ -635,12 +837,12 @@
                 document.getElementById('searchResults').innerHTML = '';
                 return;
             }
-
+            
             try {
                 const response = await axios.get('/api/graph/search', {
                     params: { q: query }
                 });
-
+                
                 displaySearchResults(response.data.results);
             } catch (error) {
                 console.error('Error searching:', error);
@@ -649,12 +851,12 @@
 
         function displaySearchResults(results) {
             const container = document.getElementById('searchResults');
-
+            
             if (results.length === 0) {
                 container.innerHTML = '<div style="color: #888; font-size: 12px;">No results found</div>';
                 return;
             }
-
+            
             let html = '';
             results.forEach(result => {
                 html += `
@@ -664,7 +866,7 @@
                     </div>
                 `;
             });
-
+            
             container.innerHTML = html;
         }
 
@@ -674,7 +876,7 @@
             try {
                 const response = await axios.get('/api/graph/hotspots');
                 const hotspots = response.data.hotspots;
-
+                
                 if (hotspots.length > 0) {
                     // Load subgraph for top hotspot
                     await loadSubgraph(hotspots[0].name);
@@ -689,35 +891,16 @@
         function showNodeInfo(data) {
             const panel = document.getElementById('infoPanel');
             const content = document.getElementById('infoPanelContent');
-
+            
             let html = `<h3>${data.label || data.name || data.id}</h3>`;
-            html += `<div class="property"><span class="key">Type:</span> <span class="val">${data.type || 'Unknown'}</span></div>`;
-
+            html += `<div class="property"><span class="key">Type:</span> <span class="val">${data.type}</span></div>`;
+            
             for (let key in data) {
                 if (key !== 'id' && key !== 'label' && key !== 'type') {
                     html += `<div class="property"><span class="key">${key}:</span> <span class="val">${data[key]}</span></div>`;
                 }
             }
-
-            content.innerHTML = html;
-            panel.classList.add('visible');
-        }
-
-        // Show edge information
-        function showEdgeInfo(data) {
-            const panel = document.getElementById('infoPanel');
-            const content = document.getElementById('infoPanelContent');
-
-            let html = `<h3>${data.type || 'Relationship'}</h3>`;
-            html += `<div class="property"><span class="key">From:</span> <span class="val">${data.source}</span></div>`;
-            html += `<div class="property"><span class="key">To:</span> <span class="val">${data.target}</span></div>`;
-
-            for (let key in data) {
-                if (key !== 'id' && key !== 'source' && key !== 'target' && key !== 'type') {
-                    html += `<div class="property"><span class="key">${key}:</span> <span class="val">${data[key]}</span></div>`;
-                }
-            }
-
+            
             content.innerHTML = html;
             panel.classList.add('visible');
         }
@@ -726,8 +909,9 @@
             document.getElementById('infoPanel').classList.remove('visible');
         }
 
-        function showLoading(show) {
+        function showLoading(show, text = 'Loading graph...') {
             document.getElementById('loading').style.display = show ? 'block' : 'none';
+            document.getElementById('loadingText').textContent = text;
         }
 
         function resetView() {
@@ -739,78 +923,130 @@
             cy.fit();
         }
 
-        // Load initial graph data
-        async function loadInitialGraph() {
-            showLoading(true);
-            try {
-                console.log('Loading initial graph data...');
-
-                // Try to load some initial nodes
-                const response = await axios.get('/api/graph/nodes', {
-                    params: { limit: 20 }
-                });
-
-                console.log('Nodes response:', response.data);
-
-                if (response.data.nodes && response.data.nodes.length > 0) {
-                    console.log(`Loaded ${response.data.nodes.length} nodes`);
-
-                    // Convert node format for Cytoscape
-                    const nodes = response.data.nodes.map(node => {
-                        const nodeData = {
-                            id: node.id,
-                            label: node.properties?.name || node.id,
-                            type: node.type || 'Unknown',
-                            ...node.properties
-                        };
-                        console.log('Adding node:', nodeData);
-                        return nodeData;
-                    });
-
-                    // Add nodes to graph
-                    const cyNodes = nodes.map(n => ({
-                        group: 'nodes',
-                        data: n
-                    }));
-
-                    cy.add(cyNodes);
-
-                    cy.layout({
-                        name: 'cose',
-                        animate: true,
-                        animationDuration: 500,
-                        nodeRepulsion: 4000
-                    }).run();
-
-                    // Fit view
-                    setTimeout(() => cy.fit(), 600);
-                } else {
-                    console.log('No nodes returned, trying hotspots...');
-
-                    // If no nodes, try to load hotspots instead
-                    const hotspotsResponse = await axios.get('/api/graph/hotspots', {
-                        params: { limit: 1 }
-                    });
-
-                    console.log('Hotspots response:', hotspotsResponse.data);
-
-                    if (hotspotsResponse.data.hotspots && hotspotsResponse.data.hotspots.length > 0) {
-                        const topHotspot = hotspotsResponse.data.hotspots[0];
-                        console.log('Loading hotspot:', topHotspot);
-                        await loadSubgraph(topHotspot.name);
-                    }
-                }
-            } catch (error) {
-                console.error('Error loading initial graph:', error);
+        // Query execution
+        function handleQueryKeyPress(event) {
+            if (event.key === 'Enter') {
+                executeQuery();
             }
-            showLoading(false);
+        }
+
+        async function executeQuery() {
+            const queryInput = document.getElementById('queryInput');
+            const query = queryInput.value.trim();
+            
+            if (!query) return;
+            
+            const answerPanel = document.getElementById('answerPanel');
+            const answerContent = document.getElementById('answerContent');
+            
+            // Show loading in answer panel
+            answerContent.innerHTML = '<div class="answer-placeholder">Thinking...</div>';
+            answerPanel.classList.remove('collapsed');
+            
+            try {
+                showLoading(true, 'Processing query...');
+                
+                const response = await axios.post('/api/query/hybrid', {
+                    query: query
+                });
+                
+                displayAnswer(response.data);
+                
+                // Highlight relevant nodes in graph
+                if (response.data.graph_nodes && response.data.graph_nodes.length > 0) {
+                    await highlightNodes(response.data.graph_nodes);
+                }
+                
+            } catch (error) {
+                console.error('Query error:', error);
+                answerContent.innerHTML = `
+                    <div style="color: #ff6b6b;">
+                        Error: ${error.response?.data?.detail || error.message}
+                    </div>
+                `;
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        function displayAnswer(data) {
+            const answerContent = document.getElementById('answerContent');
+            
+            const queryTypeClass = `query-type-${data.query_type?.toLowerCase() || 'hybrid'}`;
+            
+            let html = `
+                <div class="answer-text">${data.answer}</div>
+            `;
+            
+            if (data.reasoning) {
+                html += `
+                    <div class="answer-reasoning">
+                        <strong>Reasoning:</strong> ${data.reasoning}
+                    </div>
+                `;
+            }
+            
+            html += `
+                <div class="answer-meta">
+                    <span class="${queryTypeClass} query-type-badge">${data.query_type || 'hybrid'}</span>
+                    <span>Confidence: ${Math.round((data.confidence || 0.9) * 100)}%</span>
+                    <span>Time: ${(data.execution_time || 0).toFixed(2)}s</span>
+                    <span>Nodes: ${data.graph_nodes?.length || 0}</span>
+                </div>
+            `;
+            
+            answerContent.innerHTML = html;
+        }
+
+        async function highlightNodes(nodeIds) {
+            // Remove existing highlights
+            cy.elements().removeClass('highlighted');
+            
+            // If nodes not in current view, load them
+            const currentNodeIds = cy.nodes().map(n => n.id());
+            const missingNodes = nodeIds.filter(id => !currentNodeIds.includes(id));
+            
+            if (missingNodes.length > 0 && missingNodes.length < 20) {
+                // Load subgraph for first missing node
+                showLoading(true, 'Loading relevant code...');
+                try {
+                    await loadSubgraph(missingNodes[0]);
+                } finally {
+                    showLoading(false);
+                }
+            }
+            
+            // Highlight nodes
+            nodeIds.forEach(nodeId => {
+                const node = cy.getElementById(nodeId);
+                if (node.length > 0) {
+                    node.addClass('highlighted');
+                }
+            });
+            
+            // Fit to highlighted nodes
+            const highlighted = cy.elements('.highlighted');
+            if (highlighted.length > 0) {
+                cy.animate({
+                    fit: { eles: highlighted, padding: 50 },
+                    duration: 500
+                });
+            }
+        }
+
+        function closeAnswerPanel() {
+            const panel = document.getElementById('answerPanel');
+            panel.classList.add('collapsed');
+        }
+
+        function closeCodeView() {
+            document.getElementById('codeView').style.display = 'none';
         }
 
         // Initialize
         document.addEventListener('DOMContentLoaded', function() {
             initGraph();
             loadOverview();
-            loadInitialGraph();
         });
     </script>
 </body>

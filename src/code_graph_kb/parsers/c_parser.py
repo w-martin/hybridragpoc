@@ -155,7 +155,15 @@ class CParser(BaseParser):
             tgt = str(e.get("target", ""))
             etype = str(e.get("type", ""))
             props = e.get("properties") or {}
-            pr.edges.append(Edge(source=src, target=tgt, type=etype, properties=props))
+            # In your parser (wherever edges are being created)
+            edge_type = etype or "RELATED"  # Default if empty
+            edge = Edge(
+                source=src,
+                target=tgt,
+                type=edge_type,  # Now guaranteed to have a value
+                properties=props
+            )
+            pr.edges.append(edge)
 
         # Ensure File node present
         if not any(n.type == 'File' for n in pr.nodes):

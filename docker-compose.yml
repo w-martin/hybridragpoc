@@ -1,19 +1,76 @@
-version: '3.8'
 services:
   neo4j:
     image: neo4j:5.15
+    container_name: code-graph-neo4j
     ports:
       - "7474:7474"  # HTTP UI
       - "7687:7687"  # Bolt protocol
     environment:
       - NEO4J_AUTH=neo4j/password123
       - NEO4J_PLUGINS=["apoc"]
-      - NEO4J_dbms_memory_heap_max__size=2G
-      - NEO4J_dbms_memory_pagecache_size=1G
+      - NEO4J_dbms_memory_heap_max__size=4G
+      - NEO4J_dbms_memory_pagecache_size=2G
+      - NEO4J_dbms_security_procedures_unrestricted=apoc.*
+      - NEO4J_db_memory_transaction_total_max=2G
     volumes:
-      - neo4j_data:/data
-      - neo4j_logs:/logs
+      - ./data/neo4j:/data
+      - ./logs/neo4j:/logs
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "cypher-shell", "-u", "neo4j", "-p", "password123", "RETURN 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  postgres:
+    image: ankane/pgvector:latest
+    container_name: code-graph-postgres
+    ports:
+      - "5432:5432"
+    environment:
+      - POSTGRES_USER=codeuser
+      - POSTGRES_PASSWORD=codepass
+      - POSTGRES_DB=codegraph
+      - POSTGRES_INITDB_ARGS=-E UTF8
+    volumes:
+      - ./data/postgres:/var/lib/postgresql/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U codeuser -d codegraph"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    command:
+      - postgres
+      - -c
+      - shared_buffers=512MB
+      - -c
+      - effective_cache_size=2GB
+      - -c
+      - maintenance_work_mem=256MB
+      - -c
+      - max_connections=100
+
+  redis:
+    image: redis:7-alpine
+    container_name: code-graph-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - ./data/redis:/data
+    restart: unless-stopped
+    command: redis-server --appendonly yes --maxmemory 512mb --maxmemory-policy allkeys-lru
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+networks:
+  default:
+    name: code-graph-network
 
 volumes:
-  neo4j_data: {}
-  neo4j_logs: {}
+  neo4j-data:
+  postgres-data:
+  redis-data:

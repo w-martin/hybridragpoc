@@ -109,9 +109,6 @@ code-graph-kb/
 │   │   │   ├── __init__.py
 │   │   │   ├── base.py            # Base parser interface
 │   │   │   ├── c_parser.py        # C language parser
-│   │   │   ├── python_parser.py
-│   │   │   ├── rust_parser.py
-│   │   │   └── java_parser.py
 │   │   ├── graph/
 │   │   │   ├── __init__.py
 │   │   │   ├── neo4j_client.py    # Neo4j operations
@@ -128,12 +125,6 @@ code-graph-kb/
 │       ├── index.html
 │       ├── graph_viz.js
 │       └── styles.css
-├── tests/
-│   ├── test_parsers.py
-│   ├── test_agents.py
-│   └── test_graph.py
-├── examples/
-│   └── linux_kernel_demo.py
 └── docker-compose.yml             # Neo4j setup
 ```
 

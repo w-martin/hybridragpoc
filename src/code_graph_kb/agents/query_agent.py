@@ -2,9 +2,10 @@
 Query Agent - Processes natural language queries against the code graph
 Uses Ollama LLM for query understanding and answer synthesis
 """
-from typing import Dict, List, Any, Optional
-from dataclasses import dataclass
 import json
+from dataclasses import dataclass
+from typing import Dict, List, Any
+
 import ollama
 
 from ..graph.neo4j_client import Neo4jClient

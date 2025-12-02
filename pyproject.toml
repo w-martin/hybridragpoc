@@ -5,13 +5,18 @@ description = "Add your description here"
 requires-python = ">=3.11"
 
 dependencies = [
+    "asyncpg>=0.30.0",
     "click>=8.3.1",
     "fastapi>=0.121.2",
     "jinja2>=3.1.6",
     "langchain>=1.0.7",
     "langgraph>=1.0.3",
     "neo4j>=6.0.3",
+    "numpy>=2.3.5",
     "ollama>=0.6.1",
+    "psycopg2-binary>=2.9.11",
+    "python-multipart>=0.0.20",
+    "redis>=7.0.1",
     "rich>=14.2.0",
     "tree-sitter>=0.25.2",
     "tree-sitter-c>=0.24.1",
